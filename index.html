@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>DompetKu — Manajemen Keuangan</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar Desktop / Bottom Nav Mobile -->
+    <nav class="nav-bar">
+      <div class="brand">
+        <span class="brand-icon">Rp</span>
+        <span class="brand-text">DompetKu</span>
+      </div>
+      <div class="nav-links">
+        <button class="nav-btn active" data-tab="dashboard">Dashboard</button>
+        <button class="nav-btn" data-tab="transaksi">Transaksi</button>
+        <button class="nav-btn" data-tab="budget">Budget</button>
+        <button class="nav-btn" data-tab="data">Backup & Data</button>
+      </div>
+    </nav>
+
+    <!-- Konten Utama -->
+    <main class="main-content">
+      <!-- Header Ringkas -->
+      <header class="top-header">
+        <div>
+          <h1 id="page-title">Dashboard</h1>
+          <p class="subtitle" id="current-month-label"></p>
+        </div>
+        <button class="btn-primary" id="btn-open-modal">+ Catat</button>
+      </header>
+
+      <!-- TAB 1: DASHBOARD -->
+      <section id="tab-dashboard" class="tab-panel active">
+        <!-- Ringkasan Saldo -->
+        <div class="summary-grid">
+          <div class="card hero-card">
+            <span class="card-label">Total Saldo Bersih</span>
+            <h2 id="total-balance">Rp 0</h2>
+          </div>
+          <div class="card">
+            <span class="card-label">Pemasukan Bulan Ini</span>
+            <h3 class="text-income" id="month-income">Rp 0</h3>
+          </div>
+          <div class="card">
+            <span class="card-label">Pengeluaran Bulan Ini</span>
+            <h3 class="text-expense" id="month-expense">Rp 0</h3>
+          </div>
+        </div>
+
+        <!-- Multi-Dompet -->
+        <div class="section-header">
+          <h3>Daftar Dompet</h3>
+          <button class="btn-small" id="btn-add-wallet">+ Dompet</button>
+        </div>
+        <div class="wallet-grid" id="wallet-list"></div>
+
+        <!-- Transaksi Terakhir -->
+        <div class="section-header">
+          <h3>5 Transaksi Terakhir</h3>
+        </div>
+        <div class="card list-card" id="recent-transactions"></div>
+      </section>
+
+      <!-- TAB 2: TRANSAKSI -->
+      <section id="tab-transaksi" class="tab-panel">
+        <div class="filter-bar card">
+          <select id="filter-month"></select>
+          <select id="filter-wallet">
+            <option value="all">Semua Dompet</option>
+          </select>
+          <select id="filter-type">
+            <option value="all">Semua Jenis</option>
+            <option value="income">Pemasukan</option>
+            <option value="expense">Pengeluaran</option>
+            <option value="transfer">Transfer</option>
+          </select>
+        </div>
+        <div class="card list-card" id="all-transactions"></div>
+      </section>
+
+      <!-- TAB 3: BUDGET PER KATEGORI -->
+      <section id="tab-budget" class="tab-panel">
+        <div class="section-header">
+          <h3>Alokasi Budget Bulanan</h3>
+          <button class="btn-small" id="btn-set-budget">Atur Limit</button>
+        </div>
+        <div class="budget-grid" id="budget-list"></div>
+      </section>
+
+      <!-- TAB 4: BACKUP & EXPORT DATA -->
+      <section id="tab-data" class="tab-panel">
+        <div class="data-grid">
+          <div class="card">
+            <h3>Sinkronisasi HP & Laptop (JSON)</h3>
+            <p class="muted">Export file JSON untuk dipindahkan ke perangkat lain, atau Import untuk memulihkan data.</p>
+            <div class="btn-group">
+              <button class="btn-primary" id="btn-export-json">Export JSON</button>
+              <label class="btn-secondary file-label">
+                Import JSON
+                <input type="file" id="input-import-json" accept=".json" hidden />
+              </label>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Laporan Spreadsheet (CSV)</h3>
+            <p class="muted">Unduh riwayat transaksi dalam format CSV agar siap dibuka di Microsoft Excel.</p>
+            <div class="btn-group">
+              <button class="btn-secondary" id="btn-export-csv">Download CSV</button>
+            </div>
+          </div>
+
+          <div class="card danger-zone">
+            <h3>Reset Data</h3>
+            <p class="muted">Hapus seluruh data di browser ini dan kembalikan ke pengaturan awal.</p>
+            <button class="btn-danger" id="btn-reset-data">Hapus Semua Data</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL CATAT TRANSAKSI -->
+  <div class="modal-backdrop" id="modal-tx">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Catat Transaksi</h3>
+        <button class="close-btn" data-close="modal-tx">&times;</button>
+      </div>
+      <form id="form-tx">
+        <div class="type-switch">
+          <button type="button" class="type-opt active" data-txtype="expense">Pengeluaran</button>
+          <button type="button" class="type-opt" data-txtype="income">Pemasukan</button>
+          <button type="button" class="type-opt" data-txtype="transfer">Transfer</button>
+        </div>
+        <input type="hidden" id="tx-type" value="expense" />
+
+        <label>Nominal (Rp)</label>
+        <input type="number" id="tx-amount" placeholder="Contoh: 25000" min="1" required />
+
+        <div id="group-wallet-from">
+          <label id="label-wallet-from">Dompet</label>
+          <select id="tx-wallet" required></select>
+        </div>
+
+        <div id="group-wallet-to" style="display: none;">
+          <label>Ke Dompet Tujuan</label>
+          <select id="tx-wallet-to"></select>
+        </div>
+
+        <div id="group-category">
+          <label>Kategori</label>
+          <select id="tx-category"></select>
+        </div>
+
+        <label>Tanggal</label>
+        <input type="date" id="tx-date" required />
+
+        <label>Catatan (Opsional)</label>
+        <input type="text" id="tx-note" placeholder="Contoh: Makan siang, bensin, gaji harian..." />
+
+        <button type="submit" class="btn-primary full-width">Simpan Transaksi</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL TAMBAH DOMPET -->
+  <div class="modal-backdrop" id="modal-wallet">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Tambah Dompet Baru</h3>
+        <button class="close-btn" data-close="modal-wallet">&times;</button>
+      </div>
+      <form id="form-wallet">
+        <label>Nama Dompet</label>
+        <input type="text" id="wallet-name" placeholder="Contoh: Cash, Bank BCA, ShopeePay" required />
+        <label>Saldo Awal (Rp)</label>
+        <input type="number" id="wallet-balance" value="0" required />
+        <button type="submit" class="btn-primary full-width">Simpan Dompet</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL ATUR BUDGET -->
+  <div class="modal-backdrop" id="modal-budget">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Atur Limit Budget Bulanan</h3>
+        <button class="close-btn" data-close="modal-budget">&times;</button>
+      </div>
+      <form id="form-budget">
+        <label>Kategori Pengeluaran</label>
+        <select id="budget-category" required></select>
+        <label>Batas Maksimal per Bulan (Rp)</label>
+        <input type="number" id="budget-limit" placeholder="Contoh: 600000" min="0" required />
+        <button type="submit" class="btn-primary full-width">Simpan Budget</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
